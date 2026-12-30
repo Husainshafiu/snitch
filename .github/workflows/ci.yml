@@ -48,4 +48,4 @@ jobs:
       - name: Installer tests
         run: sh packaging/tests/install-linux.sh
       - name: Build every release target
-        run: ./packaging/build.sh
+        run: go run -mod=readonly ./packaging/release

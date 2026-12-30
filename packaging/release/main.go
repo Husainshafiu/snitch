@@ -93,9 +93,8 @@ func release(version string) error {
 		if err := runGo(target.os, target.arch, "build", "-trimpath", "-buildvcs=false", "-ldflags=-s -w -X main.version="+version, "-o", binary, "."); err != nil {
 			return err
 		}
-		artifacts = append(artifacts, name)
-		// Each archive carries the notices. A tar file also keeps the program
-		// executable, which a plain download does not.
+		// Only the archives are released. They carry the notices, and a tar file
+		// also keeps the program executable.
 		archive := strings.TrimSuffix(name, ".exe") + ".tar.gz"
 		if target.os == "windows" {
 			archive = strings.TrimSuffix(name, ".exe") + ".zip"
@@ -108,14 +107,10 @@ func release(version string) error {
 		if err != nil {
 			return err
 		}
-		artifacts = append(artifacts, archive)
-	}
-
-	for _, name := range noticeFiles {
-		if err := os.WriteFile(filepath.Join(stage, name), notices[name], 0644); err != nil {
+		if err := os.Remove(binary); err != nil {
 			return err
 		}
-		artifacts = append(artifacts, name)
+		artifacts = append(artifacts, archive)
 	}
 
 	if err := writeChecksums(stage, artifacts); err != nil {

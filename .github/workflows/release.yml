@@ -3,11 +3,6 @@ name: Release
 on:
   push:
     tags: ["v*"]
-  workflow_dispatch:
-    inputs:
-      tag:
-        description: "Tag to build, for example v1.0.0"
-        required: true
 
 permissions:
   contents: read
@@ -26,20 +21,22 @@ jobs:
         with:
           go-version: stable
       - name: Build the release
-        run: ./packaging/build.sh "$VERSION"
+        run: go run -mod=readonly ./packaging/release "$VERSION"
         env:
-          VERSION: ${{ inputs.tag || github.ref_name }}
+          VERSION: ${{ github.ref_name }}
       - name: Verify checksums
         run: cd bin/releases && sha256sum -c SHA256SUMS
       - name: Verify the version
-        run: ./bin/releases/snitch-linux-amd64 version | grep -qx "$VERSION"
+        run: |
+          tar -xzf bin/releases/snitch-linux-amd64.tar.gz -C "$RUNNER_TEMP" snitch
+          test "$("$RUNNER_TEMP/snitch" version)" = "$VERSION"
         env:
-          VERSION: ${{ inputs.tag || github.ref_name }}
+          VERSION: ${{ github.ref_name }}
       - name: Publish
         run: |
           gh release create "$VERSION" bin/releases/* \
             --title "Snitch $VERSION" \
             --generate-notes
         env:
-          VERSION: ${{ inputs.tag || github.ref_name }}
+          VERSION: ${{ github.ref_name }}
           GH_TOKEN: ${{ github.token }}
