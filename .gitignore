@@ -1,0 +1,7 @@
+/vmwatcher
+/vmwatcher.exe
+*.db
+*.db-*
+*.token
+/bin/
+*.db.*
