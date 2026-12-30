@@ -1,0 +1,45 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to build, for example v1.0.0"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+      - name: Build the release
+        run: ./packaging/build.sh "$VERSION"
+        env:
+          VERSION: ${{ inputs.tag || github.ref_name }}
+      - name: Verify checksums
+        run: cd bin/releases && sha256sum -c SHA256SUMS
+      - name: Verify the version
+        run: ./bin/releases/vmwatcher-linux-amd64 version | grep -qx "$VERSION"
+        env:
+          VERSION: ${{ inputs.tag || github.ref_name }}
+      - name: Publish
+        run: |
+          gh release create "$VERSION" bin/releases/* \
+            --title "VM Watcher $VERSION" \
+            --generate-notes
+        env:
+          VERSION: ${{ inputs.tag || github.ref_name }}
+          GH_TOKEN: ${{ github.token }}

@@ -14,11 +14,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Husainshafiu/vm-watcher/internal/history"
+	"github.com/Husainshafiu/vm-watcher/internal/inspect"
+	"github.com/Husainshafiu/vm-watcher/internal/metrics"
 	"github.com/coder/websocket"
 	"github.com/coder/websocket/wsjson"
-	"vmwatcher/internal/history"
-	"vmwatcher/internal/inspect"
-	"vmwatcher/internal/metrics"
 )
 
 func TestPull(t *testing.T) {

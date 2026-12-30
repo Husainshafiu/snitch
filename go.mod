@@ -1,4 +1,4 @@
-module vmwatcher
+module github.com/Husainshafiu/vm-watcher
 
 go 1.26.0
 

@@ -14,10 +14,10 @@ import (
 	"syscall"
 	"time"
 
-	"vmwatcher/internal/history"
-	"vmwatcher/internal/inspect"
-	"vmwatcher/internal/link"
-	"vmwatcher/internal/metrics"
+	"github.com/Husainshafiu/vm-watcher/internal/history"
+	"github.com/Husainshafiu/vm-watcher/internal/inspect"
+	"github.com/Husainshafiu/vm-watcher/internal/link"
+	"github.com/Husainshafiu/vm-watcher/internal/metrics"
 )
 
 // version is set by the release build.

@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Husainshafiu/vm-watcher/internal/history"
 	"github.com/coder/websocket"
-	"vmwatcher/internal/history"
 )
 
 type fixedSource struct{}

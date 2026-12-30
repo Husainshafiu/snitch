@@ -18,7 +18,7 @@ import (
 	"golang.org/x/sys/windows/svc"
 	"golang.org/x/sys/windows/svc/mgr"
 
-	"vmwatcher/internal/link"
+	"github.com/Husainshafiu/vm-watcher/internal/link"
 )
 
 const (

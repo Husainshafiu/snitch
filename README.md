@@ -10,7 +10,7 @@ Use it from the command line on its own, or connect it to a server. **This repos
 
 ## Try it first
 
-Download the archive for your OS and CPU from this repository's **Releases** page, or [build it](#build). Extract it into a private directory under your own account and run it there. In PowerShell use `.\vmwatcher.exe`.
+Download the archive for your OS and CPU from the [Releases page](https://github.com/Husainshafiu/vm-watcher/releases), or [build it](#build). Extract it into a private directory under your own account and run it there. In PowerShell use `.\vmwatcher.exe`.
 
 The programs are unsigned. macOS blocks one downloaded with a browser until you run `xattr -d com.apple.quarantine vmwatcher`.
 
@@ -139,7 +139,18 @@ go run -mod=readonly ./packaging/release v1.0.0
 
 The version is what `vmwatcher version` prints. Without one, the build reports `dev`. On Linux and macOS, `./packaging/build.sh v1.0.0` runs the same command and uses a local SDK at `bin/sdk/go` if Go is absent from `PATH`.
 
-The workflow runs Go tests and vet on the build machine with CGO disabled, then cross-compiles Linux x64 and ARM64, Windows x64, and macOS Intel and Apple silicon. Each successful run replaces the generated `bin/releases` directory. It contains the five executables, an archive of each with the license files (and the installer for Linux), the license files themselves, and `SHA256SUMS` covering them all. Offer the archives for download. If you share a bare executable, include `LICENSE`, `NOTICE` and `THIRD_PARTY_NOTICES.txt` with it. Update the third-party notices when a dependency changes.
+The build runs Go tests and vet with CGO disabled, then cross-compiles Linux x64 and ARM64, Windows x64, and macOS Intel and Apple silicon. It writes `bin/releases`, which contains the five executables, an archive of each with the license files (and the installer for Linux), the license files themselves, and `SHA256SUMS` covering them all. If you share a bare executable, include `LICENSE`, `NOTICE` and `THIRD_PARTY_NOTICES.txt` with it. Update the third-party notices when a dependency changes.
+
+## Release
+
+CI runs on every push to `main` and on every pull request. To publish, push a tag:
+
+```text
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+The release workflow builds with that version, checks the checksums and the `version` output, then creates a GitHub release with every file from `bin/releases` attached. Run it by hand from the Actions tab to rebuild an existing tag.
 
 Verify the full release from the artifact directory with `sha256sum -c SHA256SUMS` on Linux or `shasum -a 256 -c SHA256SUMS` on macOS. On Windows, use `Get-FileHash .\vmwatcher-windows-amd64.zip -Algorithm SHA256` and compare the hash with the matching line in `SHA256SUMS`.
 

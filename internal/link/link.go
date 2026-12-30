@@ -23,10 +23,10 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Husainshafiu/vm-watcher/internal/history"
+	"github.com/Husainshafiu/vm-watcher/internal/inspect"
+	"github.com/Husainshafiu/vm-watcher/internal/metrics"
 	"github.com/coder/websocket"
-	"vmwatcher/internal/history"
-	"vmwatcher/internal/inspect"
-	"vmwatcher/internal/metrics"
 )
 
 func Keygen(path string) (string, error) {

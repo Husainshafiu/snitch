@@ -9,8 +9,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	"vmwatcher/internal/history"
-	"vmwatcher/internal/metrics"
+	"github.com/Husainshafiu/vm-watcher/internal/history"
+	"github.com/Husainshafiu/vm-watcher/internal/metrics"
 )
 
 // recorder keeps the newest sample in memory, so a full or damaged disk does

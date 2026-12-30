@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"vmwatcher/internal/metrics"
+	"github.com/Husainshafiu/vm-watcher/internal/metrics"
 )
 
 func TestSamplesSurviveUnusableHistory(t *testing.T) {
