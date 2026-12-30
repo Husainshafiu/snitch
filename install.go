@@ -71,7 +71,7 @@ func (l *cappedLog) Write(line []byte) (int, error) {
 }
 
 var (
-	programFiles = []string{"vmwatcher.exe"}
+	programFiles = []string{"snitch.exe"}
 	dataFiles    = []string{"agent.token", "cloudflare.token", "agent.log", "samples.db", "samples.db-journal",
 		"samples.db.corrupt", "samples.db.corrupt-journal"}
 )

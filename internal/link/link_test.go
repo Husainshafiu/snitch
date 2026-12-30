@@ -14,9 +14,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Husainshafiu/vm-watcher/internal/history"
-	"github.com/Husainshafiu/vm-watcher/internal/inspect"
-	"github.com/Husainshafiu/vm-watcher/internal/metrics"
+	"github.com/Husainshafiu/snitch/internal/history"
+	"github.com/Husainshafiu/snitch/internal/inspect"
+	"github.com/Husainshafiu/snitch/internal/metrics"
 	"github.com/coder/websocket"
 	"github.com/coder/websocket/wsjson"
 )

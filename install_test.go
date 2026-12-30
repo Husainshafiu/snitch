@@ -22,12 +22,12 @@ func TestReadToken(t *testing.T) {
 }
 
 func TestHostPattern(t *testing.T) {
-	for _, host := range []string{"watcher.example.com", "watcher.example.com:7218", "10.0.0.4", "a"} {
+	for _, host := range []string{"snitch.example.com", "snitch.example.com:7218", "10.0.0.4", "a"} {
 		if !hostPattern.MatchString(host) {
 			t.Errorf("rejected %q", host)
 		}
 	}
-	for _, host := range []string{"", "https://watcher.example.com", "watcher.example.com/path", "a b", "-a.com", "a.com:", "a.com:7218:1", `a" -x`} {
+	for _, host := range []string{"", "https://snitch.example.com", "snitch.example.com/path", "a b", "-a.com", "a.com:", "a.com:7218:1", `a" -x`} {
 		if hostPattern.MatchString(host) {
 			t.Errorf("accepted %q", host)
 		}
@@ -57,7 +57,7 @@ func TestCappedLogStartsOver(t *testing.T) {
 }
 
 func TestRemoveOwnedKeepsOtherFiles(t *testing.T) {
-	dir := filepath.Join(t.TempDir(), "vmwatcher")
+	dir := filepath.Join(t.TempDir(), "snitch")
 	write := func(names ...string) {
 		t.Helper()
 		if err := os.MkdirAll(dir, 0700); err != nil {

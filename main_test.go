@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Husainshafiu/vm-watcher/internal/history"
-	"github.com/Husainshafiu/vm-watcher/internal/link"
+	"github.com/Husainshafiu/snitch/internal/history"
+	"github.com/Husainshafiu/snitch/internal/link"
 )
 
 func TestRecordOffline(t *testing.T) {

@@ -2,7 +2,7 @@
 # Run on Linux with standard coreutils. All installer paths and systemctl calls are isolated.
 set -eu
 source_installer=$(cd "$(dirname "$0")/.." && pwd)/install-linux.sh
-test_root=$(mktemp -d /tmp/vmwatcher-installer.XXXXXX)
+test_root=$(mktemp -d /tmp/snitch-installer.XXXXXX)
 trap 'rm -rf "$test_root"' EXIT
 export REAL_STAT
 REAL_STAT=$(command -v stat)
@@ -10,7 +10,7 @@ REAL_STAT=$(command -v stat)
 mkdir "$test_root/bin"
 cat > "$test_root/bin/id" <<'STUB'
 #!/bin/sh
-if [ "$1" = -u ]; then echo 0; else echo "${ACCOUNT_GROUPS:-vmwatcher}"; fi
+if [ "$1" = -u ]; then echo 0; else echo "${ACCOUNT_GROUPS:-snitch}"; fi
 STUB
 cat > "$test_root/bin/stat" <<'STUB'
 #!/bin/sh
@@ -29,10 +29,10 @@ case "$1" in
         ;;
     enable)
         mkdir -p "$FIXTURE/etc/systemd/system/multi-user.target.wants" \
-            "$FIXTURE/var/lib/private/vmwatcher" "$FIXTURE/run/vmwatcher"
-        ln -s "$FIXTURE/etc/systemd/system/vmwatcher.service" "$FIXTURE/etc/systemd/system/multi-user.target.wants/vmwatcher.service"
-        ln -s "$FIXTURE/var/lib/private/vmwatcher" "$FIXTURE/var/lib/vmwatcher"
-        touch "$FIXTURE/var/lib/private/vmwatcher/samples.db" "$FIXTURE/failed"
+            "$FIXTURE/var/lib/private/snitch" "$FIXTURE/run/snitch"
+        ln -s "$FIXTURE/etc/systemd/system/snitch.service" "$FIXTURE/etc/systemd/system/multi-user.target.wants/snitch.service"
+        ln -s "$FIXTURE/var/lib/private/snitch" "$FIXTURE/var/lib/snitch"
+        touch "$FIXTURE/var/lib/private/snitch/samples.db" "$FIXTURE/failed"
         [ "$FAIL_AT" != enable ] && [ "$FAIL_AT" != stop ]
         ;;
     is-active) [ "$FAIL_AT" != active ] ;;
@@ -40,7 +40,7 @@ case "$1" in
     reset-failed) rm -f "$FIXTURE/failed" ;;
     clean)
         [ ! -e "$FIXTURE/failed" ]
-        rm -rf "$FIXTURE/var/lib/vmwatcher" "$FIXTURE/var/lib/private/vmwatcher" "$FIXTURE/run/vmwatcher"
+        rm -rf "$FIXTURE/var/lib/snitch" "$FIXTURE/var/lib/private/snitch" "$FIXTURE/run/snitch"
         ;;
     *) exit 1 ;;
 esac
@@ -48,9 +48,9 @@ STUB
 cat > "$test_root/bin/getent" <<'STUB'
 #!/bin/sh
 case "$1" in
-    passwd) [ -e "$FIXTURE/account" ] && echo "vmwatcher:x:995:995::/:${ACCOUNT_SHELL:-/usr/sbin/nologin}" ;;
+    passwd) [ -e "$FIXTURE/account" ] && echo "snitch:x:995:995::/:${ACCOUNT_SHELL:-/usr/sbin/nologin}" ;;
     group)
-        if [ "$2" = vmwatcher ]; then [ -e "$FIXTURE/group" ] && echo vmwatcher:x:995:; exit; fi
+        if [ "$2" = snitch ]; then [ -e "$FIXTURE/group" ] && echo snitch:x:995:; exit; fi
         [ "${JOURNAL_GROUP:-present}" = present ] ;;
 esac
 STUB
@@ -79,10 +79,10 @@ new_fixture() {
     FIXTURE=$test_root/$1
     export FIXTURE
     mkdir -p "$FIXTURE/usr/local/bin" "$FIXTURE/etc/systemd/system" "$FIXTURE/var/lib/private" "$FIXTURE/run/systemd/system"
-    sed -e "s|/usr/local/bin/vmwatcher|$FIXTURE/usr/local/bin/vmwatcher|g" \
+    sed -e "s|/usr/local/bin/snitch|$FIXTURE/usr/local/bin/snitch|g" \
         -e "s|/etc/|$FIXTURE/etc/|g" -e "s|/var/lib/|$FIXTURE/var/lib/|g" \
         -e "s|/run/|$FIXTURE/run/|g" "$source_installer" > "$FIXTURE/install-linux.sh"
-    cat > "$FIXTURE/vmwatcher" <<'STUB'
+    cat > "$FIXTURE/snitch" <<'STUB'
 #!/bin/sh
 set -eu
 case "$1" in
@@ -95,7 +95,7 @@ case "$1" in
     *) exit 1 ;;
 esac
 STUB
-    chmod +x "$FIXTURE/vmwatcher"
+    chmod +x "$FIXTURE/snitch"
 }
 
 run_installer() {
@@ -110,7 +110,7 @@ expect_failure() {
 }
 
 assert_rolled_back() {
-    [ -z "$(find "$FIXTURE/usr/local/bin" "$FIXTURE/etc" "$FIXTURE/var/lib" "$FIXTURE/run" -name 'vmwatcher*' -print)" ]
+    [ -z "$(find "$FIXTURE/usr/local/bin" "$FIXTURE/etc" "$FIXTURE/var/lib" "$FIXTURE/run" -name 'snitch*' -print)" ]
     expect_failure grep -q 'Register this digest' "$FIXTURE/output"
 }
 
@@ -130,11 +130,11 @@ for host in '' 256.0.0.1 10.0.1 -example.com example-.com example..com .com exam
 done
 
 new_fixture existing-data
-mkdir "$FIXTURE/var/lib/private/vmwatcher"
-echo preserved > "$FIXTURE/var/lib/private/vmwatcher/sample"
+mkdir "$FIXTURE/var/lib/private/snitch"
+echo preserved > "$FIXTURE/var/lib/private/snitch/sample"
 expect_failure run_installer example.com
-[ "$(cat "$FIXTURE/var/lib/private/vmwatcher/sample")" = preserved ]
-[ ! -e "$FIXTURE/etc/vmwatcher" ]
+[ "$(cat "$FIXTURE/var/lib/private/snitch/sample")" = preserved ]
+[ ! -e "$FIXTURE/etc/snitch" ]
 expect_failure grep -q enable "$FIXTURE/systemctl.log"
 
 new_fixture loaded-unit
@@ -162,31 +162,31 @@ assert_rolled_back
 
 new_fixture success
 run_installer 'Example-host.example.:65535'
-unit=$FIXTURE/etc/systemd/system/vmwatcher.service
+unit=$FIXTURE/etc/systemd/system/snitch.service
 grep -q 'wss://Example-host.example.:65535/api/vm/v1' "$unit"
 grep -qx 'Type=exec' "$unit"
 grep -qx 'DynamicUser=yes' "$unit"
 grep -qx 'ProtectSystem=strict' "$unit"
 grep -qx 'SupplementaryGroups=systemd-journal' "$unit"
-grep -qx 'User=vmwatcher' "$unit"
+grep -qx 'User=snitch' "$unit"
 [ -e "$FIXTURE/account" ]
 expect_failure grep -q cloudflare "$unit"
 grep -q 'Register this digest' "$FIXTURE/output"
-[ "$("$REAL_STAT" -c %a "$FIXTURE/etc/vmwatcher/agent.token")" = 600 ]
+[ "$("$REAL_STAT" -c %a "$FIXTURE/etc/snitch/agent.token")" = 600 ]
 # Before systemd 252 only ExecStart can read credentials.
 expect_failure grep -q ExecStartPre "$unit"
-grep -Fq "ExecStart=/bin/sh -ec '/usr/bin/install -m 0600 \"\$\$CREDENTIALS_DIRECTORY/agent.token\" $FIXTURE/run/vmwatcher/agent.token; exec $FIXTURE/usr/local/bin/vmwatcher run " "$unit"
+grep -Fq "ExecStart=/bin/sh -ec '/usr/bin/install -m 0600 \"\$\$CREDENTIALS_DIRECTORY/agent.token\" $FIXTURE/run/snitch/agent.token; exec $FIXTURE/usr/local/bin/snitch run " "$unit"
 
 new_fixture windows-token
 printf '%064d\r\n' 7 | run_installer --token-stdin example.com
-[ "$(cat "$FIXTURE/etc/vmwatcher/agent.token")" = "$(printf '%064d' 7)" ]
+[ "$(cat "$FIXTURE/etc/snitch/agent.token")" = "$(printf '%064d' 7)" ]
 
 new_fixture supplied-token
 supplied=$(printf '%064d' 7)
 printf '%s\n' "$supplied" | run_installer --token-stdin example.com
-[ "$(cat "$FIXTURE/etc/vmwatcher/agent.token")" = "$supplied" ]
-[ "$("$REAL_STAT" -c %a "$FIXTURE/etc/vmwatcher/agent.token")" = 600 ]
-expect_failure grep -q "$supplied" "$FIXTURE/output" "$FIXTURE/etc/systemd/system/vmwatcher.service"
+[ "$(cat "$FIXTURE/etc/snitch/agent.token")" = "$supplied" ]
+[ "$("$REAL_STAT" -c %a "$FIXTURE/etc/snitch/agent.token")" = 600 ]
+expect_failure grep -q "$supplied" "$FIXTURE/output" "$FIXTURE/etc/systemd/system/snitch.service"
 expect_failure grep -q 'Register this digest' "$FIXTURE/output"
 new_fixture invalid-token
 for supplied in '' short "$(printf '%065d' 7)" "$(printf '%063dg' 7)"; do
@@ -198,19 +198,19 @@ done
 
 new_fixture no-journal-group
 JOURNAL_GROUP=absent run_installer example.com
-expect_failure grep -q SupplementaryGroups "$FIXTURE/etc/systemd/system/vmwatcher.service"
+expect_failure grep -q SupplementaryGroups "$FIXTURE/etc/systemd/system/snitch.service"
 
 new_fixture access-success
 access=$FIXTURE/access
 printf 'fixture-id\r\nfixture-secret' > "$access"
 chmod 0600 "$access"
 run_installer '127.0.0.1:1' "$access"
-unit=$FIXTURE/etc/systemd/system/vmwatcher.service
-grep -q "^LoadCredential=cloudflare.token:$FIXTURE/etc/vmwatcher/cloudflare.token$" "$unit"
+unit=$FIXTURE/etc/systemd/system/snitch.service
+grep -q "^LoadCredential=cloudflare.token:$FIXTURE/etc/snitch/cloudflare.token$" "$unit"
 grep -Fq '$$CREDENTIALS_DIRECTORY/cloudflare.token' "$unit"
-grep -Fq -- "-access-file $FIXTURE/run/vmwatcher/cloudflare.token" "$unit"
-cmp "$access" "$FIXTURE/etc/vmwatcher/cloudflare.token"
-[ "$("$REAL_STAT" -c %a "$FIXTURE/etc/vmwatcher/cloudflare.token")" = 600 ]
+grep -Fq -- "-access-file $FIXTURE/run/snitch/cloudflare.token" "$unit"
+cmp "$access" "$FIXTURE/etc/snitch/cloudflare.token"
+[ "$("$REAL_STAT" -c %a "$FIXTURE/etc/snitch/cloudflare.token")" = 600 ]
 expect_failure grep -q 'fixture-secret' "$unit" "$FIXTURE/output"
 
 for failure in useradd keygen reload enable active; do
@@ -239,11 +239,11 @@ grep -q 'stopped right after starting' "$FIXTURE/output"
 run_installer example.com
 [ -e "$FIXTURE/account" ]
 [ "$(grep -c '^daemon-reload$' "$test_root/fail-reload/systemctl.log")" -eq 2 ]
-grep -qx 'clean --what=state,runtime vmwatcher.service' "$test_root/fail-enable/systemctl.log"
+grep -qx 'clean --what=state,runtime snitch.service' "$test_root/fail-enable/systemctl.log"
 
 new_fixture stale-membership
-ACCOUNT_GROUPS='vmwatcher docker' expect_failure run_installer example.com
-grep -q 'already list vmwatcher' "$FIXTURE/output"
+ACCOUNT_GROUPS='snitch docker' expect_failure run_installer example.com
+grep -q 'already list snitch' "$FIXTURE/output"
 assert_rolled_back
 [ ! -e "$FIXTURE/account" ]
 expect_failure grep -q enable "$FIXTURE/systemctl.log"
@@ -256,8 +256,8 @@ assert_rolled_back
 rm -f "$FIXTURE/systemctl.log"
 ACCOUNT_SHELL=/bin/bash expect_failure run_installer example.com
 expect_failure grep -Eq 'reload|enable' "$FIXTURE/systemctl.log"
-grep -q 'unrelated vmwatcher account' "$FIXTURE/output"
-for groups in root 'vmwatcher docker'; do
+grep -q 'unrelated snitch account' "$FIXTURE/output"
+for groups in root 'snitch docker'; do
     ACCOUNT_GROUPS=$groups expect_failure run_installer example.com
     grep -q 'belongs to other groups' "$FIXTURE/output"
 done
@@ -266,9 +266,9 @@ assert_rolled_back
 
 new_fixture rollback-stop-failed
 FAIL_AT=stop expect_failure run_installer example.com
-[ -e "$FIXTURE/etc/systemd/system/vmwatcher.service" ]
-[ ! -L "$FIXTURE/etc/systemd/system/multi-user.target.wants/vmwatcher.service" ]
+[ -e "$FIXTURE/etc/systemd/system/snitch.service" ]
+[ ! -L "$FIXTURE/etc/systemd/system/multi-user.target.wants/snitch.service" ]
 grep -q 'Its files were kept for recovery' "$FIXTURE/output"
 expect_failure grep -q 'Register this digest' "$FIXTURE/output"
 
-echo 'VM Watcher installer fixtures passed.'
+echo 'Snitch installer fixtures passed.'

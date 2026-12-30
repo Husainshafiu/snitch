@@ -11,7 +11,7 @@ if [ "${1:-}" = --token-stdin ]; then
     shift
 fi
 if [ "$(id -u)" != 0 ] || [ "$#" -lt 1 ] || [ "$#" -gt 2 ]; then
-    echo "Usage: sudo ./install-linux.sh [--token-stdin] watcher.example.com[:port] [/absolute/path/to/cloudflare.token]" >&2
+    echo "Usage: sudo ./install-linux.sh [--token-stdin] snitch.example.com[:port] [/absolute/path/to/cloudflare.token]" >&2
     exit 2
 fi
 
@@ -59,16 +59,16 @@ fi
     exit 1
 }
 
-binary=/usr/local/bin/vmwatcher
-service=vmwatcher.service
+binary=/usr/local/bin/snitch
+service=snitch.service
 unit=/etc/systemd/system/$service
 wants_dir=/etc/systemd/system/multi-user.target.wants
 enable_link=$wants_dir/$service
-config_dir=/etc/vmwatcher
-state_dir=/var/lib/vmwatcher
-private_state_dir=/var/lib/private/vmwatcher
-runtime_dir=/run/vmwatcher
-private_runtime_dir=/run/private/vmwatcher
+config_dir=/etc/snitch
+state_dir=/var/lib/snitch
+private_state_dir=/var/lib/private/snitch
+runtime_dir=/run/snitch
+private_runtime_dir=/run/private/snitch
 token=$config_dir/agent.token
 access_token=$config_dir/cloudflare.token
 
@@ -90,26 +90,26 @@ if [ -L "$wants_dir" ]; then
 fi
 # The service gets every group this account belongs to.
 only_own_group() {
-    [ "$(id -gn vmwatcher)" = vmwatcher ] && [ "$(id -Gn vmwatcher)" = vmwatcher ]
+    [ "$(id -gn snitch)" = snitch ] && [ "$(id -Gn snitch)" = snitch ]
 }
 # Only reuse an account that cannot log in, such as one left by an earlier install.
-if account=$(getent passwd vmwatcher); then
+if account=$(getent passwd snitch); then
     if ! printf '%s\n' "$account" | awk -F: '$3 < 1 || $3 >= 1000 || $7 !~ /\/(nologin|false)$/ { exit 1 }'; then
-        echo 'An unrelated vmwatcher account exists. No changes made.' >&2
+        echo 'An unrelated snitch account exists. No changes made.' >&2
         exit 1
     fi
     if ! only_own_group; then
-        echo 'The existing vmwatcher account belongs to other groups. No changes made.' >&2
+        echo 'The existing snitch account belongs to other groups. No changes made.' >&2
         exit 1
     fi
 fi
-existing_group_id=$(getent group vmwatcher | cut -d: -f3)
+existing_group_id=$(getent group snitch | cut -d: -f3)
 if [ "$(systemctl show --property=LoadState --value "$service")" != not-found ]; then
     echo "Unable to confirm that $service is unused. No changes made." >&2
     exit 1
 fi
 # Catch a wrong architecture or incomplete archive before creating permanent files.
-./vmwatcher --help >/dev/null
+./snitch --help >/dev/null
 
 invalid_access_file() {
     echo 'Expected a root-owned mode-0600 Cloudflare credential file at an absolute path, with two nonempty lines containing the client ID and secret.' >&2
@@ -197,15 +197,15 @@ rollback() {
             rmdir "$config_dir"
         fi
         if "$user_created"; then
-            userdel vmwatcher || echo 'Could not remove the vmwatcher account.' >&2
+            userdel snitch || echo 'Could not remove the snitch account.' >&2
         fi
         # Some distributions, such as SUSE, keep the group when the user goes.
-        if "$group_created" && getent group vmwatcher >/dev/null; then
-            groupdel vmwatcher || echo 'Could not remove the vmwatcher group.' >&2
+        if "$group_created" && getent group snitch >/dev/null; then
+            groupdel snitch || echo 'Could not remove the snitch group.' >&2
         fi
         # Others remove an empty group with the user, even one that was here before.
-        if [ -n "$existing_group_id" ] && ! getent group vmwatcher >/dev/null; then
-            groupadd --system --gid "$existing_group_id" vmwatcher || echo 'Could not restore the vmwatcher group.' >&2
+        if [ -n "$existing_group_id" ] && ! getent group snitch >/dev/null; then
+            groupadd --system --gid "$existing_group_id" snitch || echo 'Could not restore the snitch group.' >&2
         fi
     fi
     if [ -n "$staged_unit" ]; then rm -f "$staged_unit"; fi
@@ -224,16 +224,16 @@ mkdir -m 0700 "$config_dir"
 config_created=true
 # DynamicUser adopts a static account of the same name. D-Bus cannot always
 # resolve a purely dynamic one, and listing services needs D-Bus.
-if ! getent passwd vmwatcher >/dev/null; then
-    if ! getent group vmwatcher >/dev/null; then
-        groupadd --system vmwatcher
+if ! getent passwd snitch >/dev/null; then
+    if ! getent group snitch >/dev/null; then
+        groupadd --system snitch
         group_created=true
     fi
-    useradd --system --gid vmwatcher --no-create-home --home-dir / --shell /usr/sbin/nologin vmwatcher
+    useradd --system --gid snitch --no-create-home --home-dir / --shell /usr/sbin/nologin snitch
     user_created=true
     # A group can still list the name of an account deleted earlier.
     if ! only_own_group; then
-        echo 'Other groups already list vmwatcher as a member. Undoing the installation.' >&2
+        echo 'Other groups already list snitch as a member. Undoing the installation.' >&2
         exit 1
     fi
 fi
@@ -242,7 +242,7 @@ if [ -n "$access_source" ]; then
     exec 3<&-
 fi
 staged_binary=$(mktemp "$binary.XXXXXX")
-install -m 0755 ./vmwatcher "$staged_binary"
+install -m 0755 ./snitch "$staged_binary"
 ln -T "$staged_binary" "$binary"
 if "$token_stdin"; then
     printf '%s\n' "$supplied" > "$token"
@@ -252,16 +252,16 @@ fi
 staged_unit=$(mktemp "$unit.XXXXXX")
 cat > "$staged_unit" <<UNIT
 [Unit]
-Description=VM Watcher read-only monitoring agent
+Description=Snitch read-only monitoring agent
 After=network.target
 
 [Service]
 Type=exec
-User=vmwatcher
+User=snitch
 DynamicUser=yes
-StateDirectory=vmwatcher
+StateDirectory=snitch
 StateDirectoryMode=0700
-RuntimeDirectory=vmwatcher
+RuntimeDirectory=snitch
 RuntimeDirectoryMode=0700
 LoadCredential=agent.token:$token
 UNIT
@@ -301,20 +301,20 @@ reload_attempted=true
 systemctl daemon-reload
 start_attempted=true
 if ! systemctl enable --now "$service"; then
-    echo 'The service could not start. Undoing the installation. See: journalctl -u vmwatcher' >&2
+    echo 'The service could not start. Undoing the installation. See: journalctl -u snitch' >&2
     exit 1
 fi
 # Type=exec confirms execve, not that configuration and local storage opened.
 sleep 2
 if ! systemctl is-active --quiet "$service"; then
-    echo 'The service stopped right after starting. Undoing the installation. See: journalctl -u vmwatcher' >&2
+    echo 'The service stopped right after starting. Undoing the installation. See: journalctl -u snitch' >&2
     exit 1
 fi
 trap - EXIT HUP INT TERM
 rm -f "$staged_unit" "$staged_binary"
 
 if "$token_stdin"; then
-    echo 'VM Watcher is installed and running. Check the connection with: journalctl -u vmwatcher'
+    echo 'Snitch is installed and running. Check the connection with: journalctl -u snitch'
     exit 0
 fi
 printf '%s\n' 'Register this digest on your server:' "$digest"

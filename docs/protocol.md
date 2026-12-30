@@ -13,7 +13,7 @@ Authorization: Bearer <64 hexadecimal characters>
 
 With `-access-file` the handshake also carries `CF-Access-Client-Id` and `CF-Access-Client-Secret` for Cloudflare Access.
 
-`vmwatcher keygen` creates the token and prints its digest: the SHA-256 of the 64-character text itself, not of the 32 bytes it encodes. Store only the digest, compare it with the digest of each token you receive, and use it to decide which VM is reporting. Do not trust the hostname in the readings for that. Refuse unknown tokens before accepting the upgrade, for example with `401`.
+`snitch keygen` creates the token and prints its digest: the SHA-256 of the 64-character text itself, not of the 32 bytes it encodes. Store only the digest, compare it with the digest of each token you receive, and use it to decide which VM is reporting. Do not trust the hostname in the readings for that. Refuse unknown tokens before accepting the upgrade, for example with `401`.
 
 When a connection fails or closes, the agent retries after 1 to 1.5 seconds. The delay doubles each time up to 40 to 60 seconds, and starts over after a connection that lasted more than a minute.
 

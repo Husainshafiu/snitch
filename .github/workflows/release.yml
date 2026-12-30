@@ -32,13 +32,13 @@ jobs:
       - name: Verify checksums
         run: cd bin/releases && sha256sum -c SHA256SUMS
       - name: Verify the version
-        run: ./bin/releases/vmwatcher-linux-amd64 version | grep -qx "$VERSION"
+        run: ./bin/releases/snitch-linux-amd64 version | grep -qx "$VERSION"
         env:
           VERSION: ${{ inputs.tag || github.ref_name }}
       - name: Publish
         run: |
           gh release create "$VERSION" bin/releases/* \
-            --title "VM Watcher $VERSION" \
+            --title "Snitch $VERSION" \
             --generate-notes
         env:
           VERSION: ${{ inputs.tag || github.ref_name }}

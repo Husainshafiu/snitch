@@ -1,4 +1,4 @@
-module github.com/Husainshafiu/vm-watcher
+module github.com/Husainshafiu/snitch
 
 go 1.26.0
 

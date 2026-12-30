@@ -18,11 +18,11 @@ import (
 	"golang.org/x/sys/windows/svc"
 	"golang.org/x/sys/windows/svc/mgr"
 
-	"github.com/Husainshafiu/vm-watcher/internal/link"
+	"github.com/Husainshafiu/snitch/internal/link"
 )
 
 const (
-	serviceName = "vmwatcher"
+	serviceName = "snitch"
 	// A virtual account that exists only for this service. It has no password
 	// and no administrator rights.
 	serviceAccount = `NT SERVICE\` + serviceName
@@ -82,7 +82,7 @@ func installPaths() (program, data string, err error) {
 	if data, err = windows.KnownFolderPath(windows.FOLDERID_ProgramData, 0); err != nil {
 		return "", "", err
 	}
-	return filepath.Join(program, "VM Watcher"), filepath.Join(data, "vmwatcher"), nil
+	return filepath.Join(program, "Snitch"), filepath.Join(data, "snitch"), nil
 }
 
 func requireAdministrator() error {
@@ -102,13 +102,13 @@ func install(args []string) (err error) {
 		return err
 	}
 	if flags.NArg() != 1 || !hostPattern.MatchString(flags.Arg(0)) {
-		return errors.New("usage: Get-Content .\\agent.token | .\\vmwatcher.exe install [-access-file FILE] watcher.example.com[:port]")
+		return errors.New("usage: Get-Content .\\agent.token | .\\snitch.exe install [-access-file FILE] snitch.example.com[:port]")
 	}
 	if err := requireAdministrator(); err != nil {
 		return err
 	}
 	if info, err := os.Stdin.Stat(); err == nil && info.Mode()&os.ModeCharDevice != 0 {
-		return errors.New("pass the token on standard input: Get-Content .\\agent.token | .\\vmwatcher.exe install " + flags.Arg(0))
+		return errors.New("pass the token on standard input: Get-Content .\\agent.token | .\\snitch.exe install " + flags.Arg(0))
 	}
 	token, err := readToken(os.Stdin)
 	if err != nil {
@@ -156,7 +156,7 @@ func install(args []string) (err error) {
 		return err
 	}
 	undo = append(undo, func() error { return removeOwned(programDir, programFiles) })
-	program := filepath.Join(programDir, "vmwatcher.exe")
+	program := filepath.Join(programDir, "snitch.exe")
 	source, err := os.Executable()
 	if err != nil {
 		return err
@@ -173,7 +173,7 @@ func install(args []string) (err error) {
 		command = append(command, "-access-file", accessFile)
 	}
 	service, err = manager.CreateService(serviceName, program, mgr.Config{
-		DisplayName:      "VM Watcher",
+		DisplayName:      "Snitch",
 		Description:      "Read-only monitoring agent.",
 		StartType:        mgr.StartAutomatic,
 		DelayedAutoStart: true,
@@ -237,7 +237,7 @@ func install(args []string) (err error) {
 		detail, _ := os.ReadFile(filepath.Join(dataDir, "agent.log"))
 		return fmt.Errorf("the service did not start\n%s", detail)
 	}
-	fmt.Println("VM Watcher is installed and running. The log shows when it connects to the server.")
+	fmt.Println("Snitch is installed and running. The log shows when it connects to the server.")
 	fmt.Println("Log:", filepath.Join(dataDir, "agent.log"))
 	return nil
 }
@@ -269,7 +269,7 @@ func uninstall() error {
 	if err := errors.Join(removeOwned(dataDir, dataFiles), removeOwned(programDir, programFiles)); err != nil {
 		return fmt.Errorf("the service was removed, but some files remain: %w", err)
 	}
-	fmt.Println("VM Watcher was removed. Remove the VM on the server too, so its token stops working.")
+	fmt.Println("Snitch was removed. Remove the VM on the server too, so its token stops working.")
 	return nil
 }
 

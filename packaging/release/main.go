@@ -36,7 +36,7 @@ func main() {
 		os.Exit(2)
 	}
 	if err := release(version); err != nil {
-		fmt.Fprintln(os.Stderr, "VM Watcher release:", err)
+		fmt.Fprintln(os.Stderr, "Snitch release:", err)
 		os.Exit(1)
 	}
 }
@@ -57,11 +57,11 @@ func release(version string) error {
 		}
 	}
 
-	fmt.Println("Testing VM Watcher")
+	fmt.Println("Testing Snitch")
 	if err := runGo(runtime.GOOS, runtime.GOARCH, "test", append([]string{"-count=1"}, packages...)...); err != nil {
 		return err
 	}
-	fmt.Println("Vetting VM Watcher")
+	fmt.Println("Vetting Snitch")
 	if err := runGo(runtime.GOOS, runtime.GOARCH, "vet", packages...); err != nil {
 		return err
 	}
@@ -84,7 +84,7 @@ func release(version string) error {
 	}
 	var artifacts []string
 	for _, target := range targets {
-		name := "vmwatcher-" + target.os + "-" + target.arch
+		name := "snitch-" + target.os + "-" + target.arch
 		if target.os == "windows" {
 			name += ".exe"
 		}
@@ -174,7 +174,7 @@ func writeZip(path, binary string, notices map[string][]byte) (err error) {
 		_, err = entry.Write(data)
 		return err
 	}
-	if err := add("vmwatcher.exe", program); err != nil {
+	if err := add("snitch.exe", program); err != nil {
 		return err
 	}
 	for _, name := range noticeFiles {
@@ -207,7 +207,7 @@ func writeTar(path, binary string, installer []byte, notices map[string][]byte) 
 	archive := tar.NewWriter(compressed)
 	defer func() { err = errors.Join(err, archive.Close()) }()
 
-	if err := writeFile(archive, "vmwatcher", 0755, executable, info.Size()); err != nil {
+	if err := writeFile(archive, "snitch", 0755, executable, info.Size()); err != nil {
 		return err
 	}
 	for _, name := range noticeFiles {

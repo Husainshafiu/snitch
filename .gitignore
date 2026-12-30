@@ -1,5 +1,5 @@
-/vmwatcher
-/vmwatcher.exe
+/snitch
+/snitch.exe
 *.db
 *.db-*
 *.token

@@ -1,4 +1,4 @@
-# VM Watcher
+# Snitch
 
 A small, read-only monitoring agent for Linux, Windows and macOS. It measures CPU, memory, swap and storage, and lists processes, services and recent crashes on request.
 
@@ -10,20 +10,20 @@ Use it from the command line on its own, or connect it to a server. **This repos
 
 ## Try it first
 
-Download the archive for your OS and CPU from the [Releases page](https://github.com/Husainshafiu/vm-watcher/releases), or [build it](#build). Extract it into a private directory under your own account and run it there. In PowerShell use `.\vmwatcher.exe`.
+Download the archive for your OS and CPU from the [Releases page](https://github.com/Husainshafiu/snitch/releases), or [build it](#build). Extract it into a private directory under your own account and run it there. In PowerShell use `.\snitch.exe`.
 
-The programs are unsigned. macOS blocks one downloaded with a browser until you run `xattr -d com.apple.quarantine vmwatcher`.
+The programs are unsigned. macOS blocks one downloaded with a browser until you run `xattr -d com.apple.quarantine snitch`.
 
 ```sh
-./vmwatcher snapshot
-./vmwatcher processes
-./vmwatcher services
-./vmwatcher host
-./vmwatcher events
-./vmwatcher run
+./snitch snapshot
+./snitch processes
+./snitch services
+./snitch host
+./snitch events
+./snitch run
 ```
 
-These commands print JSON and exit, except `run`, which records a sample every 15 seconds until Ctrl+C. Inspect unexpired records read-only in ascending sequence order with `./vmwatcher history -after 0 -limit 20`. The next page starts after the last returned sequence. The default location is the user configuration directory under `vmwatcher/samples.db`. Use the same `-dir` with run and history to override it. Run one collector per directory.
+These commands print JSON and exit, except `run`, which records a sample every 15 seconds until Ctrl+C. Inspect unexpired records read-only in ascending sequence order with `./snitch history -after 0 -limit 20`. The next page starts after the last returned sequence. The default location is the user configuration directory under `snitch/samples.db`. Use the same `-dir` with run and history to override it. Run one collector per directory.
 
 - CPU uses consecutive readings. The first stored value is null. The one-shot command takes two readings about a second apart.
 - RAM availability and swap usage have separate validity flags. Windows reports file-backed paging and commit counters separately. macOS groups APFS volumes by container. Storage reports up to 32 of the fullest sampled local volumes. Linux includes writable loop-backed filesystems and skips common read-only image formats and single-file mounts such as a container’s `/etc/hosts`. macOS skips non-root read-only mounts. A storage probe that takes more than five seconds raises a warning while CPU and memory sampling continues.
@@ -33,12 +33,12 @@ These commands print JSON and exit, except `run`, which records a sample every 1
 
 ## Connect to a server
 
-1. On the VM, run `./vmwatcher keygen agent.token`. It writes the token to that file and prints its digest. Keep the file private. Give every VM its own token, including clones.
+1. On the VM, run `./snitch keygen agent.token`. It writes the token to that file and prints its digest. Keep the file private. Give every VM its own token, including clones.
 2. Register the printed digest on your server. The server never needs the token itself.
 3. Start the agent:
 
 ```sh
-./vmwatcher run -url wss://watcher.example.com/api/vm/v1 -token-file agent.token
+./snitch run -url wss://snitch.example.com/api/vm/v1 -token-file agent.token
 ```
 
 The server needs a valid certificate. A reverse proxy in front of it must support WebSocket upgrades and forward the Authorization header, and must not show a login page on the agent’s path.
@@ -52,10 +52,10 @@ If your server is behind Cloudflare Access, protect the exact agent hostname and
 Create a private file named `cloudflare.token` on the VM. Put the client ID on line one and client secret on line two, without quotes or labels. Use mode 0600 on Unix or an ACL limited to the agent account on Windows. Never commit this file. The agent sends these headers only on the initial handshake and does not follow redirects. The server still checks the separate agent token.
 
 ```sh
-./vmwatcher run -url wss://watcher.example.com/api/vm/v1 -token-file agent.token -access-file cloudflare.token
+./snitch run -url wss://snitch.example.com/api/vm/v1 -token-file agent.token -access-file cloudflare.token
 ```
 
-For a fresh Linux service installation, use a root-owned mode-0600 file and run `sudo ./install-linux.sh watcher.example.com /root/cloudflare.token`. The installer stores a private copy at `/etc/vmwatcher/cloudflare.token`. To rotate, replace the installed copy securely and restart the agent.
+For a fresh Linux service installation, use a root-owned mode-0600 file and run `sudo ./install-linux.sh snitch.example.com /root/cloudflare.token`. The installer stores a private copy at `/etc/snitch/cloudflare.token`. To rotate, replace the installed copy securely and restart the agent.
 
 ## Install on Linux
 
@@ -63,64 +63,64 @@ For a fresh systemd 247+ machine, choose the Linux archive matching `uname -m` (
 
 ```sh
 sha256sum --ignore-missing -c SHA256SUMS
-tar -xzf vmwatcher-linux-amd64.tar.gz
-sudo ./install-linux.sh watcher.example.com
-systemctl status vmwatcher
+tar -xzf snitch-linux-amd64.tar.gz
+sudo ./install-linux.sh snitch.example.com
+systemctl status snitch
 ```
 
-The installer generates the key on the VM and prints the digest to register on your server. If the server created the token, put `--token-stdin` before the hostname and pass the token on standard input instead. It creates a locked `vmwatcher` system account and enables a restricted service that can read the system journal, starts at boot and retries until the server accepts it. It stores the root-only token in `/etc/vmwatcher/agent.token`, the program in `/usr/local/bin/vmwatcher` and data in `/var/lib/vmwatcher`. Inspect service history with `sudo /usr/local/bin/vmwatcher history -dir /var/lib/vmwatcher`. If a fresh install fails, the installer attempts rollback and reports when files must be retained for recovery. Review logs with `sudo journalctl -u vmwatcher`. The installer refuses to overwrite an existing installation. On macOS the agent runs in the foreground.
+The installer generates the key on the VM and prints the digest to register on your server. If the server created the token, put `--token-stdin` before the hostname and pass the token on standard input instead. It creates a locked `snitch` system account and enables a restricted service that can read the system journal, starts at boot and retries until the server accepts it. It stores the root-only token in `/etc/snitch/agent.token`, the program in `/usr/local/bin/snitch` and data in `/var/lib/snitch`. Inspect service history with `sudo /usr/local/bin/snitch history -dir /var/lib/snitch`. If a fresh install fails, the installer attempts rollback and reports when files must be retained for recovery. Review logs with `sudo journalctl -u snitch`. The installer refuses to overwrite an existing installation. On macOS the agent runs in the foreground.
 
 To update an installed agent, keep its token and history and replace the program. Run this in the directory with the newly extracted archive:
 
 ```sh
-sudo systemctl stop vmwatcher
-sudo install -m 0755 ./vmwatcher /usr/local/bin/vmwatcher.new
-sudo mv /usr/local/bin/vmwatcher.new /usr/local/bin/vmwatcher
-sudo systemctl start vmwatcher
-/usr/local/bin/vmwatcher version
+sudo systemctl stop snitch
+sudo install -m 0755 ./snitch /usr/local/bin/snitch.new
+sudo mv /usr/local/bin/snitch.new /usr/local/bin/snitch
+sudo systemctl start snitch
+/usr/local/bin/snitch version
 ```
 
 To remove the agent with its token and history, run these in order, then remove its digest from the server:
 
 ```sh
-sudo systemctl disable --now vmwatcher
-sudo systemctl clean --what=state,runtime vmwatcher
-sudo rm /etc/systemd/system/vmwatcher.service /usr/local/bin/vmwatcher
-sudo rm -r /etc/vmwatcher
+sudo systemctl disable --now snitch
+sudo systemctl clean --what=state,runtime snitch
+sudo rm /etc/systemd/system/snitch.service /usr/local/bin/snitch
+sudo rm -r /etc/snitch
 sudo systemctl daemon-reload
-sudo userdel vmwatcher
+sudo userdel snitch
 ```
 
-If `getent group vmwatcher` still prints a group, remove it with `sudo groupdel vmwatcher`.
+If `getent group snitch` still prints a group, remove it with `sudo groupdel snitch`.
 
 ## Install on Windows
 
 Extract the archive and open PowerShell with **Run as administrator** in that folder:
 
 ```powershell
-.\vmwatcher.exe keygen agent.token
+.\snitch.exe keygen agent.token
 ```
 
 This prints the digest to register on your server. If the server created the token, save that token as `agent.token` instead. Then install:
 
 ```powershell
-Get-Content .\agent.token | .\vmwatcher.exe install watcher.example.com
+Get-Content .\agent.token | .\snitch.exe install snitch.example.com
 ```
 
-Once it reports that VM Watcher is installed and running, delete your copy with `Remove-Item .\agent.token`. Do not type a token into a command, because PowerShell keeps a history of them.
+Once it reports that Snitch is installed and running, delete your copy with `Remove-Item .\agent.token`. Do not type a token into a command, because PowerShell keeps a history of them.
 
-This installs the `vmwatcher` service. It starts with Windows, restarts after a failure and runs under its own virtual account without administrator rights. The program goes to `C:\Program Files\VM Watcher`. The token, history and `agent.log` go to `C:\ProgramData\vmwatcher`, readable only by administrators, the system and the service. Add `-access-file FILE` before the hostname to store a copy of a Cloudflare credential file. A failed install is rolled back, and an existing one is never overwritten.
+This installs the `snitch` service. It starts with Windows, restarts after a failure and runs under its own virtual account without administrator rights. The program goes to `C:\Program Files\Snitch`. The token, history and `agent.log` go to `C:\ProgramData\snitch`, readable only by administrators, the system and the service. Add `-access-file FILE` before the hostname to store a copy of a Cloudflare credential file. A failed install is rolled back, and an existing one is never overwritten.
 
-Run `.\vmwatcher.exe uninstall` from the extracted folder as administrator to remove the service, its token and its history. It keeps files it does not recognize. The executable is unsigned, so SmartScreen or antivirus software may question it.
+Run `.\snitch.exe uninstall` from the extracted folder as administrator to remove the service, its token and its history. It keeps files it does not recognize. The executable is unsigned, so SmartScreen or antivirus software may question it.
 
 To update an installed agent, keep its token and replace the program from the newly extracted folder:
 
 ```powershell
-Stop-Service vmwatcher
-Wait-Process -Name vmwatcher -Timeout 30 -ErrorAction SilentlyContinue
-Copy-Item .\vmwatcher.exe "C:\Program Files\VM Watcher\vmwatcher.exe"
-Start-Service vmwatcher
-& "C:\Program Files\VM Watcher\vmwatcher.exe" version
+Stop-Service snitch
+Wait-Process -Name snitch -Timeout 30 -ErrorAction SilentlyContinue
+Copy-Item .\snitch.exe "C:\Program Files\Snitch\snitch.exe"
+Start-Service snitch
+& "C:\Program Files\Snitch\snitch.exe" version
 ```
 
 If your server runs behind IIS, enable the **WebSocket Protocol** feature there:
@@ -137,7 +137,7 @@ Install Go 1.26 or later and put it on `PATH`. Run from the repository root on L
 go run -mod=readonly ./packaging/release v1.0.0
 ```
 
-The version is what `vmwatcher version` prints. Without one, the build reports `dev`. On Linux and macOS, `./packaging/build.sh v1.0.0` runs the same command and uses a local SDK at `bin/sdk/go` if Go is absent from `PATH`.
+The version is what `snitch version` prints. Without one, the build reports `dev`. On Linux and macOS, `./packaging/build.sh v1.0.0` runs the same command and uses a local SDK at `bin/sdk/go` if Go is absent from `PATH`.
 
 The build runs Go tests and vet with CGO disabled, then cross-compiles Linux x64 and ARM64, Windows x64, and macOS Intel and Apple silicon. It writes `bin/releases`, which contains the five executables, an archive of each with the license files (and the installer for Linux), the license files themselves, and `SHA256SUMS` covering them all. If you share a bare executable, include `LICENSE`, `NOTICE` and `THIRD_PARTY_NOTICES.txt` with it. Update the third-party notices when a dependency changes.
 
@@ -152,7 +152,7 @@ git push origin v1.0.0
 
 The release workflow builds with that version, checks the checksums and the `version` output, then creates a GitHub release with every file from `bin/releases` attached. Run it by hand from the Actions tab to rebuild an existing tag.
 
-Verify the full release from the artifact directory with `sha256sum -c SHA256SUMS` on Linux or `shasum -a 256 -c SHA256SUMS` on macOS. On Windows, use `Get-FileHash .\vmwatcher-windows-amd64.zip -Algorithm SHA256` and compare the hash with the matching line in `SHA256SUMS`.
+Verify the full release from the artifact directory with `sha256sum -c SHA256SUMS` on Linux or `shasum -a 256 -c SHA256SUMS` on macOS. On Windows, use `Get-FileHash .\snitch-windows-amd64.zip -Algorithm SHA256` and compare the hash with the matching line in `SHA256SUMS`.
 
 ## Security
 

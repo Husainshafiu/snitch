@@ -1,4 +1,4 @@
-// VM Watcher is a read-only host monitor. It never listens on a network port.
+// Snitch is a read-only host monitor. It never listens on a network port.
 package main
 
 import (
@@ -14,28 +14,28 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/Husainshafiu/vm-watcher/internal/history"
-	"github.com/Husainshafiu/vm-watcher/internal/inspect"
-	"github.com/Husainshafiu/vm-watcher/internal/link"
-	"github.com/Husainshafiu/vm-watcher/internal/metrics"
+	"github.com/Husainshafiu/snitch/internal/history"
+	"github.com/Husainshafiu/snitch/internal/inspect"
+	"github.com/Husainshafiu/snitch/internal/link"
+	"github.com/Husainshafiu/snitch/internal/metrics"
 )
 
 // version is set by the release build.
 var version = "dev"
 
-const usage = `VM Watcher
-  vmwatcher snapshot                     Measure this host once
-  vmwatcher processes | services         Inspect local inventory
-  vmwatcher host | events                Show uptime and load, or recent crashes and errors
-  vmwatcher keygen FILE                  Create a private token and print its digest
-  vmwatcher run [-dir DIR] [-url wss://HOST/api/vm/v1 -token-file FILE [-access-file FILE]]
+const usage = `Snitch
+  snitch snapshot                     Measure this host once
+  snitch processes | services         Inspect local inventory
+  snitch host | events                Show uptime and load, or recent crashes and errors
+  snitch keygen FILE                  Create a private token and print its digest
+  snitch run [-dir DIR] [-url wss://HOST/api/vm/v1 -token-file FILE [-access-file FILE]]
                                         Sample every 15s, optionally connect to a server
-  vmwatcher history [-dir DIR] [-after SEQ] [-limit N]
+  snitch history [-dir DIR] [-after SEQ] [-limit N]
                                         Read local samples in sequence order
-  vmwatcher install [-access-file FILE] HOST[:PORT]
+  snitch install [-access-file FILE] HOST[:PORT]
                                         Windows: install as a service, with the token on standard input
-  vmwatcher uninstall                    Windows: remove the service, its token and its history
-  vmwatcher version                      Print the version`
+  snitch uninstall                    Windows: remove the service, its token and its history
+  snitch version                      Print the version`
 
 func main() {
 	if service, err := runAsService(func(ctx context.Context) error { return execute(ctx, os.Args[1:]) }); service || err != nil {
@@ -121,7 +121,7 @@ func execute(ctx context.Context, args []string) error {
 		return uninstall()
 	case "run", "history":
 		flags := flag.NewFlagSet(args[0], flag.ContinueOnError)
-		dir := flags.String("dir", "", "data directory (default: user config directory/vmwatcher)")
+		dir := flags.String("dir", "", "data directory (default: user config directory/snitch)")
 		var after int64
 		var limit int
 		var endpoint, token, access, logFile string
@@ -155,7 +155,7 @@ func execute(ctx context.Context, args []string) error {
 			if err != nil {
 				return err
 			}
-			*dir = filepath.Join(base, "vmwatcher")
+			*dir = filepath.Join(base, "snitch")
 		}
 		var client *link.Client
 		if endpoint != "" || token != "" || access != "" {
